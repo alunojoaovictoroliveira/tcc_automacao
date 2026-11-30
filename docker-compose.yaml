@@ -16,7 +16,7 @@ services:
       - INFLUX_TOKEN=TOKEN_TCC_SENAI_AUTOMACAO
     volumes:
       - ./nodered_data:/data
-      - C:\Users\joao_oliveira56\Documents\tcc_projeto:/workspace
+      - .:/workspace
     depends_on:
       - influxdb
 
