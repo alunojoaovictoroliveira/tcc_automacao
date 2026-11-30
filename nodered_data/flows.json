@@ -33,100 +33,32 @@
         "name": "",
         "vartable": [
             {
-                "addr": "DB1,REAL0",
+                "addr": "DB3,REAL0",
                 "name": "Nivel"
             },
             {
-                "addr": "DB1,REAL4",
+                "addr": "DB3,REAL4",
                 "name": "Temperatura"
             },
             {
-                "addr": "DB1,REAL8",
-                "name": "DP2200_LEITURA"
-            },
-            {
-                "addr": "DB1,WORD12",
-                "name": "DP2200_STATUS"
-            },
-            {
-                "addr": "DB1,REAL14",
+                "addr": "DB3,REAL8",
                 "name": "PN2594_PRESSAO"
             },
             {
-                "addr": "DB1,WORD18",
-                "name": "LMT100_CAPACITANCIA"
+                "addr": "DB3,REAL12",
+                "name": "VELOCIDADE_BOMBA"
             },
             {
-                "addr": "DB1,X20.0",
-                "name": "PN2594_83"
+                "addr": "DB3,DI16",
+                "name": "TEMPO_AMORTIZAÇÃO"
             },
             {
-                "addr": "DB1,X20.1",
-                "name": "PN2594_83_1"
+                "addr": "DB3,REAL20",
+                "name": "SP"
             },
             {
-                "addr": "DB1,X20.2",
-                "name": "LMT100_NA"
-            },
-            {
-                "addr": "DB1,X20.3",
-                "name": "LMT100_NF"
-            },
-            {
-                "addr": "DB1,X20.4",
-                "name": "STATUS_B_EMER"
-            },
-            {
-                "addr": "DB1,X20.5",
-                "name": "STATUS_B_LIGA"
-            },
-            {
-                "addr": "DB1,X20.6",
-                "name": "STATUS_B_DESLIGA"
-            },
-            {
-                "addr": "DB1,X20.7",
-                "name": "STATUS_B_RESET"
-            },
-            {
-                "addr": "DB1,X21.0",
-                "name": "STATUS_DOO_INV"
-            },
-            {
-                "addr": "DB1,X21.1",
-                "name": "STATUS_DO2_INV"
-            },
-            {
-                "addr": "DB1,X21.2",
-                "name": "LED_B_LIGA"
-            },
-            {
-                "addr": "DB1,X21.3",
-                "name": "LED_B_DESLIGA"
-            },
-            {
-                "addr": "DB1,X21.4",
-                "name": "LED_B_RESET"
-            },
-            {
-                "addr": "DB1,X21.5",
-                "name": "ACIONA_VALVULA"
-            },
-            {
-                "addr": "DB1,X21.6",
-                "name": "RELE_INTERFACE_2"
-            },
-            {
-                "addr": "DB1,X21.7",
-                "name": "RELE_INTERFACE_3"
-            },
-            {
-                "addr": "DB1,X22.0",
-                "name": "DIO_INV"
-            },
-            {
-                "addr": "DB1,X22.1",
-                "name": "DI2_INV"
+                "addr": "DB3,REAL24",
+                "name": "SPEED_SP"
             }
         ]
     },
@@ -281,10 +213,17 @@
         "endpoint": "s7_endpoint_automazoom",
         "mode": "all",
         "variable": "",
+<<<<<<< HEAD
         "diff": false,
         "name": "Leitura Ciclica CLP S7-1200",
         "x": 170,
         "y": 140,
+=======
+        "diff": true,
+        "name": "TODAS_AS_VARIAVEIS",
+        "x": 230,
+        "y": 560,
+>>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
         "wires": [
             [
                 "fn_formatar_influx",
@@ -295,20 +234,37 @@
     {
         "id": "fn_formatar_influx",
         "type": "function",
+<<<<<<< HEAD
         "z": "tab_automazoom_ai",
         "name": "Formatar Dados InfluxDB v2",
         "func": "const ePadrao = (msg.payload.bit_modo_padrao === true || msg.payload.bit_modo_padrao === 1);\nconst tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\nconst nivelReal = Number(msg.payload.nivel || 0);\nconst setpointNivel = Number(msg.payload.setpoint_nivel || 250.0);\nconst erroNivel = Math.abs(nivelReal - setpointNivel);\nmsg.payload = [\n    {\n        velocidade_real: Number(msg.payload.velocidade_real || 0),\n        pressao_pn2594: Number(msg.payload.pressao_pn2594 || 0),\n        nivel: nivelReal,\n        setpoint_nivel: setpointNivel,\n        erro_nivel: erroNivel,\n        temperatura: Number(msg.payload.temperatura || 0),\n        tempo_estabilizacao: Number(msg.payload.tempo_estabilizacao || 0)\n    },\n    {\n        tipo_ensaio: tipoEnsaio,\n        equipamento: \"automazoom\"\n    }\n];\nreturn msg;",
         "outputs": 1,
         "timeout": "",
+=======
+        "z": "6389565af1344548",
+        "name": "DATA_TO_JSON",
+        "func": "// Captura o objeto vindo do nó S7 in (modo 'all')\nconst dados = msg.payload;\n\n// Converte o tempo de amortização de milissegundos para segundos (Time no CLP vem em ms)\nconst tempoAmortizacaoSegundos = dados[\"TEMPO_AMORTIZAÇÃO\"]\n    ? Number(dados[\"TEMPO_AMORTIZAÇÃO\"]) / 1000.0\n    : 0.0;\n\n// Estruturação no formato de gravação do InfluxDB v2 [Fields, Tags]\nmsg.payload = [\n    {\n        // Medições físicas escalonadas\n        nivel: Number(dados.Nivel || 0.0),\n        temperatura: Number(dados.Temperatura || 0.0),\n        pressao_pn2594: Number(dados.PN2594_PRESSAO || 0.0),\n        velocidade_real: Number(dados.VELOCIDADE_BOMBA || 0.0),\n        setpoint_nivel: Number(dados.SP || 0.0),\n        velocidade_comandada: Number(dados.SPEED_SP || 0.0),\n        tempo_estabilizacao: Number(tempoAmortizacaoSegundos)\n    },\n    {\n        // Tags para filtragem no InfluxDB e no Python\n        tipo_ensaio: \"perturbacao_extrema\", // Identifica a batelada baseline\n        equipamento: \"automazoom\"\n    }\n];\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+>>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
+<<<<<<< HEAD
         "x": 480,
         "y": 120,
         "wires": [
             [
                 "influx_out_node"
+=======
+        "x": 510,
+        "y": 560,
+        "wires": [
+            [
+                "27b5ec34ea77b838",
+                "98b4b6473cbc61c2"
+>>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
             ]
         ]
     },
@@ -393,6 +349,7 @@
         "wires": []
     },
     {
+<<<<<<< HEAD
         "id": "debug_log_pdf_success",
         "type": "debug",
         "z": "tab_automazoom_ai",
@@ -424,6 +381,23 @@
         "statusType": "auto",
         "x": 1060,
         "y": 200,
+=======
+        "id": "98b4b6473cbc61c2",
+        "type": "influxdb out",
+        "z": "6389565af1344548",
+        "influxdb": "80dd8b00ba5af475",
+        "name": "InfluxDB TCC",
+        "measurement": "dados_ensaio_teste",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "SENAI_TTAUT",
+        "bucket": "DADOS_AUTOMAZOOM",
+        "x": 760,
+        "y": 620,
+>>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
         "wires": []
     }
 ]
