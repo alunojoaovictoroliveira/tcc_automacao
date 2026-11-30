@@ -1,0 +1,15 @@
+FROM nodered/node-red:latest
+
+USER root
+
+RUN apk add --no-cache \
+    python3 \
+    py3-pip \
+    py3-numpy \
+    py3-pandas \
+    py3-scikit-learn \
+    py3-requests \
+    py3-pillow && \
+    pip3 install --no-cache-dir --break-system-packages reportlab
+
+USER node-red

@@ -47,7 +47,7 @@ else:
 os.makedirs(SCRATCH_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
-INFLUX_URL = os.getenv("INFLUX_URL", "http://localhost:8086")
+INFLUX_URL = os.getenv("INFLUX_URL", "http://influxdb_clp:8086")
 INFLUX_ORG = os.getenv("INFLUX_ORG", "SENAI_TTAUT")
 INFLUX_BUCKET = os.getenv("INFLUX_BUCKET", "DADOS_AUTOMAZOOM")
 INFLUX_TOKEN = os.getenv("INFLUX_TOKEN", "TOKEN_TCC_SENAI_AUTOMACAO")
@@ -127,7 +127,7 @@ def buscar_dados_influx(tipo_ensaio="padrao", horas_atras=24):
         if response.status_code == 200 and len(response.text.strip()) > 0:
             df = pd.read_csv(io.StringIO(response.text), comment="#")
             if not df.empty and "_time" in df.columns:
-                df["_time"] = pd.to_datetime(df["_time"])
+                df["_time"] = pd.to_datetime(df["_time"], format="ISO8601")
                 df = df.ffill().bfill()
                 
                 if "setpoint_nivel" in df.columns and "nivel" in df.columns:

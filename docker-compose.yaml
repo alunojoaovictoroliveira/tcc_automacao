@@ -1,14 +1,22 @@
 services:
   nodered:
-    image: nodered/node-red:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.nodered
     container_name: nodered_clp
     restart: unless-stopped
     ports:
       - "1880:1880"
     environment:
       - TZ=America/Sao_Paulo
+      - NODE_RED_CREDENTIAL_SECRET=automazoom_tcc_chave_fixa
+      - INFLUX_URL=http://influxdb_clp:8086
+      - INFLUX_ORG=SENAI_TTAUT
+      - INFLUX_BUCKET=DADOS_AUTOMAZOOM
+      - INFLUX_TOKEN=TOKEN_TCC_SENAI_AUTOMACAO
     volumes:
       - ./nodered_data:/data
+      - C:\Users\joao_oliveira56\Documents\tcc_projeto:/workspace
     depends_on:
       - influxdb
 

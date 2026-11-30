@@ -1,12 +1,5 @@
 [
     {
-        "id": "6389565af1344548",
-        "type": "tab",
-        "label": "Flow 1",
-        "disabled": false,
-        "info": ""
-    },
-    {
         "id": "tab_automazoom_ai",
         "type": "tab",
         "label": "Automazoom IIoT & AI Trigger",
@@ -14,74 +7,10 @@
         "info": "Fluxo oficial para leitura S7-1200, gravacao InfluxDB v2 e disparo automatico do relatorio em PDF via Machine Learning (v6)."
     },
     {
-        "id": "eeab3eb1b5f288f0",
+        "id": "s7_endpoint_automazoom",
         "type": "s7 endpoint",
         "transport": "iso-on-tcp",
         "address": "10.26.92.207",
-        "port": "102",
-        "rack": "0",
-        "slot": "0",
-        "localtsaphi": "01",
-        "localtsaplo": "00",
-        "remotetsaphi": "01",
-        "remotetsaplo": "00",
-        "connmode": "rack-slot",
-        "adapter": "",
-        "busaddr": "2",
-        "cycletime": "1000",
-        "timeout": "2000",
-        "name": "",
-        "vartable": [
-            {
-                "addr": "DB3,REAL0",
-                "name": "Nivel"
-            },
-            {
-                "addr": "DB3,REAL4",
-                "name": "Temperatura"
-            },
-            {
-                "addr": "DB3,REAL8",
-                "name": "PN2594_PRESSAO"
-            },
-            {
-                "addr": "DB3,REAL12",
-                "name": "VELOCIDADE_BOMBA"
-            },
-            {
-                "addr": "DB3,DI16",
-                "name": "TEMPO_AMORTIZAÇÃO"
-            },
-            {
-                "addr": "DB3,REAL20",
-                "name": "SP"
-            },
-            {
-                "addr": "DB3,REAL24",
-                "name": "SPEED_SP"
-            }
-        ]
-    },
-    {
-        "id": "80dd8b00ba5af475",
-        "type": "influxdb",
-        "hostname": "127.0.0.1",
-        "port": 8086,
-        "protocol": "http",
-        "database": "database",
-        "name": "Banco de Dados",
-        "usetls": false,
-        "tls": "",
-        "influxdbVersion": "2.0",
-        "url": "http://influxdb:8086",
-        "timeout": 10,
-        "rejectUnauthorized": true
-    },
-    {
-        "id": "s7_ep_automazoom",
-        "type": "s7 endpoint",
-        "transport": "iso-on-tcp",
-        "address": "192.168.0.1",
         "port": "102",
         "rack": "0",
         "slot": "1",
@@ -91,93 +20,50 @@
         "remotetsaplo": "00",
         "connmode": "rack-slot",
         "adapter": "",
-        "busaddr": 2,
-        "cycletime": "1000",
-        "timeout": "2000",
-        "name": "CLP_S7_1200",
-        "vartable": [
-            {
-                "addr": "DB1,REAL0",
-                "name": "pressao"
-            },
-            {
-                "addr": "DB1,REAL4",
-                "name": "vazao"
-            },
-            {
-                "addr": "DB1,REAL8",
-                "name": "rotacao"
-            },
-            {
-                "addr": "DB1,REAL12",
-                "name": "temperatura"
-            }
-        ]
-    },
-    {
-        "id": "influx_cfg_automazoom",
-        "type": "influxdb",
-        "hostname": "127.0.0.1",
-        "port": "8086",
-        "protocol": "http",
-        "database": "database",
-        "name": "InfluxDB_Automazoom_v2",
-        "usetls": false,
-        "tls": "",
-        "influxdbVersion": "2.0",
-        "url": "http://influxdb_clp:8086",
-        "rejectUnauthorized": false
-    },
-    {
-        "id": "s7_endpoint_automazoom",
-        "type": "s7 endpoint",
-        "transport": "iso-on-tcp",
-        "address": "10.26.92.207",
-        "port": "102",
-        "rack": "0",
-        "slot": "0",
-        "localtsaphi": "01",
-        "localtsaplo": "00",
-        "remotetsaphi": "01",
-        "remotetsaplo": "00",
-        "connmode": "rack-slot",
-        "adapter": "",
         "busaddr": "",
-        "cycletime": "0",
+        "cycletime": "100",
         "timeout": 1500,
         "name": "CLP S7-1200 Automazoom",
         "vartable": [
             {
-                "addr": "DB1,X0.0",
-                "name": "bit_modo_padrao"
+                "addr": "DB3,X0.0",
+                "name": "cmd_padrao"
             },
             {
-                "addr": "DB1,X0.1",
-                "name": "bit_fim_ensaio"
+                "addr": "DB3,X0.1",
+                "name": "fim_dados"
             },
             {
-                "addr": "DB1,REAL4",
-                "name": "velocidade_real"
+                "addr": "DB3,REAL2",
+                "name": "Nivel"
             },
             {
-                "addr": "DB1,REAL8",
-                "name": "pressao_pn2594"
+                "addr": "DB3,REAL6",
+                "name": "Temperatura"
             },
             {
-                "addr": "DB1,REAL12",
-                "name": "nivel"
+                "addr": "DB3,REAL10",
+                "name": "PN2594_PRESSAO"
             },
             {
-                "addr": "DB1,REAL16",
-                "name": "temperatura"
+                "addr": "DB3,REAL14",
+                "name": "VELOCIDADE_BOMBA"
             },
             {
-                "addr": "DB1,REAL20",
-                "name": "tempo_estabilizacao"
+                "addr": "DB3,DINT18",
+                "name": "TEMPO_AMORTIZACAO"
             },
             {
-                "addr": "DB1,REAL24",
-                "name": "setpoint_nivel"
+                "addr": "DB3,REAL22",
+                "name": "SP"
+            },
+            {
+                "addr": "DB3,REAL26",
+                "name": "SPEED_SP"
+            },
+            {
+                "addr": "DB3,X30.0",
+                "name": "bit_executando"
             }
         ]
     },
@@ -192,19 +78,9 @@
         "usetls": false,
         "tls": "",
         "influxdbVersion": "2.0",
-        "url": "http://localhost:8086",
+        "url": "http://influxdb_clp:8086",
         "timeout": "",
         "rejectUnauthorized": false
-    },
-    {
-        "id": "dd97e7298cb05004",
-        "type": "comment",
-        "z": "6389565af1344548",
-        "name": "WARNING: please check you have started this container with a volume that is mounted to /data\\n otherwise any flow changes are lost when you redeploy or upgrade the container\\n (e.g. upgrade to a more recent node-red docker image).\\n  If you are using named volumes you can ignore this warning.\\n Double click or see info side panel to learn how to start Node-RED in Docker to save your work",
-        "info": "\nTo start docker with a bind mount volume (-v option), for example:\n\n```\ndocker run -it -p 1880:1880 -v /home/user/node_red_data:/data --name mynodered nodered/node-red\n```\n\nwhere `/home/user/node_red_data` is a directory on your host machine where you want to store your flows.\n\nIf you do not do this then you can experiment and redploy flows, but if you restart or upgrade the container the flows will be disconnected and lost. \n\nThey will still exist in a hidden data volume, which can be recovered using standard docker techniques, but that is much more complex than just starting with a named volume as described above.",
-        "x": 350,
-        "y": 100,
-        "wires": []
     },
     {
         "id": "s7_reader_node",
@@ -213,17 +89,10 @@
         "endpoint": "s7_endpoint_automazoom",
         "mode": "all",
         "variable": "",
-<<<<<<< HEAD
         "diff": false,
         "name": "Leitura Ciclica CLP S7-1200",
-        "x": 170,
-        "y": 140,
-=======
-        "diff": true,
-        "name": "TODAS_AS_VARIAVEIS",
-        "x": 230,
-        "y": 560,
->>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
+        "x": 270,
+        "y": 480,
         "wires": [
             [
                 "fn_formatar_influx",
@@ -234,37 +103,21 @@
     {
         "id": "fn_formatar_influx",
         "type": "function",
-<<<<<<< HEAD
         "z": "tab_automazoom_ai",
         "name": "Formatar Dados InfluxDB v2",
-        "func": "const ePadrao = (msg.payload.bit_modo_padrao === true || msg.payload.bit_modo_padrao === 1);\nconst tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\nconst nivelReal = Number(msg.payload.nivel || 0);\nconst setpointNivel = Number(msg.payload.setpoint_nivel || 250.0);\nconst erroNivel = Math.abs(nivelReal - setpointNivel);\nmsg.payload = [\n    {\n        velocidade_real: Number(msg.payload.velocidade_real || 0),\n        pressao_pn2594: Number(msg.payload.pressao_pn2594 || 0),\n        nivel: nivelReal,\n        setpoint_nivel: setpointNivel,\n        erro_nivel: erroNivel,\n        temperatura: Number(msg.payload.temperatura || 0),\n        tempo_estabilizacao: Number(msg.payload.tempo_estabilizacao || 0)\n    },\n    {\n        tipo_ensaio: tipoEnsaio,\n        equipamento: \"automazoom\"\n    }\n];\nreturn msg;",
+        "func": "// ==============================================================================\n// FUNÇÃO: Formatar Dados InfluxDB v2 (Trava de Execução por Bit de Status)\n// ==============================================================================\nconst dados = msg.payload || {};\n\n// 1. Avalia se o bit de status de execução (DB3,X0.2) está ativo (TRUE / 1)\nconst executando = (dados.bit_executando === true || dados.bit_executando === 1);\n\n// ------------------------------------------------------------------------------\n// TRAVA DE SEGURANÇA: Se o sistema NÃO estiver executando, descarta a mensagem.\n// Retornar 'null' faz o Node-RED cancelar o fluxo e não gravar no InfluxDB.\n// ------------------------------------------------------------------------------\nif (!executando) {\n    return null;\n}\n\n// 2. Identifica o modo operacional da batelada (Padrão vs. Perturbação)\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\nconst tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\n\n// 3. Extrai e calcula as grandezas físicas lidas do CLP (DB3)\nconst nivelReal = Number(dados.Nivel) || 0;\nconst setpointNivel = Number(dados.SP) || 250.0;\nconst erroNivel = Math.abs(nivelReal - setpointNivel);\n\n// 4. Define a measurement e estrutura o payload para o InfluxDB v2\nmsg.measurement = \"dado\";\n\nmsg.payload = [\n    {\n        velocidade_real: Number(dados.VELOCIDADE_BOMBA) || 0,\n        pressao_pn2594: Number(dados.PN2594_PRESSAO) || 0,\n        nivel: nivelReal,\n        setpoint_nivel: setpointNivel,\n        erro_nivel: erroNivel,\n        temperatura: Number(dados.Temperatura) || 0,\n        tempo_estabilizacao: Number(dados.TEMPO_AMORTIZACAO) || 0\n    },\n    {\n        tipo_ensaio: tipoEnsaio,\n        equipamento: \"automazoom\"\n    }\n];\n\nreturn msg;",
         "outputs": 1,
         "timeout": "",
-=======
-        "z": "6389565af1344548",
-        "name": "DATA_TO_JSON",
-        "func": "// Captura o objeto vindo do nó S7 in (modo 'all')\nconst dados = msg.payload;\n\n// Converte o tempo de amortização de milissegundos para segundos (Time no CLP vem em ms)\nconst tempoAmortizacaoSegundos = dados[\"TEMPO_AMORTIZAÇÃO\"]\n    ? Number(dados[\"TEMPO_AMORTIZAÇÃO\"]) / 1000.0\n    : 0.0;\n\n// Estruturação no formato de gravação do InfluxDB v2 [Fields, Tags]\nmsg.payload = [\n    {\n        // Medições físicas escalonadas\n        nivel: Number(dados.Nivel || 0.0),\n        temperatura: Number(dados.Temperatura || 0.0),\n        pressao_pn2594: Number(dados.PN2594_PRESSAO || 0.0),\n        velocidade_real: Number(dados.VELOCIDADE_BOMBA || 0.0),\n        setpoint_nivel: Number(dados.SP || 0.0),\n        velocidade_comandada: Number(dados.SPEED_SP || 0.0),\n        tempo_estabilizacao: Number(tempoAmortizacaoSegundos)\n    },\n    {\n        // Tags para filtragem no InfluxDB e no Python\n        tipo_ensaio: \"perturbacao_extrema\", // Identifica a batelada baseline\n        equipamento: \"automazoom\"\n    }\n];\n\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
->>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-<<<<<<< HEAD
-        "x": 480,
-        "y": 120,
+        "x": 580,
+        "y": 460,
         "wires": [
             [
-                "influx_out_node"
-=======
-        "x": 510,
-        "y": 560,
-        "wires": [
-            [
-                "27b5ec34ea77b838",
-                "98b4b6473cbc61c2"
->>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
+                "influx_out_node",
+                "92b9d0caa6016008"
             ]
         ]
     },
@@ -274,15 +127,16 @@
         "z": "tab_automazoom_ai",
         "influxdb": "influxdb_config_automazoom",
         "name": "Salvar no InfluxDB v2",
-        "measurement": "dado",
+        "measurement": "",
         "precision": "s",
         "retentionPolicy": "",
         "database": "",
+        "precisionV18FluxV20": "ms",
         "retentionPolicyV18Flux": "",
         "org": "SENAI_TTAUT",
         "bucket": "DADOS_AUTOMAZOOM",
-        "x": 750,
-        "y": 120,
+        "x": 880,
+        "y": 460,
         "wires": []
     },
     {
@@ -290,15 +144,15 @@
         "type": "function",
         "z": "tab_automazoom_ai",
         "name": "Avaliar Fim de Ensaio e Disparar IA",
-        "func": "const fimEnsaio = (msg.payload.bit_fim_ensaio === true || msg.payload.bit_fim_ensaio === 1);\nconst ePadrao = (msg.payload.bit_modo_padrao === true || msg.payload.bit_modo_padrao === 1);\nconst lastFim = context.get(\"lastFim\") || false;\ncontext.set(\"lastFim\", fimEnsaio);\nif (fimEnsaio && !lastFim) {\n    if (!ePadrao) {\n        return [\n            { payload: \"python3 /workspace/out/gerador_relatorio_influxdb-v6.py\" },\n            null\n        ];\n    } else {\n        return [\n            null,\n            { payload: \"[INFO] Batelada Padrao concluida e gravada no InfluxDB. Baseline atualizado com sucesso!\" }\n        ];\n    }\n}\nreturn null;",
+        "func": "const dados = msg.payload || {};\n\nconst fimEnsaio = (dados.fim_dados === true || dados.fim_dados === 1);\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\n\nconst lastFim = context.get(\"lastFim\") || false;\ncontext.set(\"lastFim\", fimEnsaio);\n\nif (fimEnsaio && !lastFim) {\n    if (!ePadrao) {\n        return [\n            { payload: \"python3 C:\\Users\\joao_oliveira56\\Documents\\tcc_projeto\\gerador_relatorio_influxdb-v7.py\" },\n            null\n        ];\n    } else {\n        return [\n            null,\n            { payload: \"[INFO] Batelada Padrao concluida e gravada no InfluxDB. Baseline atualizado com sucesso!\" }\n        ];\n    }\n}\n\nreturn null;",
         "outputs": 2,
         "timeout": "",
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 500,
-        "y": 200,
+        "x": 600,
+        "y": 540,
         "wires": [
             [
                 "exec_python_ml"
@@ -312,15 +166,15 @@
         "id": "exec_python_ml",
         "type": "exec",
         "z": "tab_automazoom_ai",
-        "command": "python3 /workspace/out/gerador_relatorio_influxdb-v6.py",
+        "command": "cd /workspace && python3 gerador_relatorio_influxdb-v7.py",
         "addpay": false,
         "append": "",
         "useSpawn": "false",
         "timer": "",
         "winHide": false,
         "name": "Gerar Relatorio PDF via Python ML",
-        "x": 800,
-        "y": 180,
+        "x": 920,
+        "y": 520,
         "wires": [
             [
                 "debug_log_pdf_success"
@@ -344,12 +198,11 @@
         "targetType": "msg",
         "statusVal": "",
         "statusType": "auto",
-        "x": 780,
-        "y": 240,
+        "x": 850,
+        "y": 580,
         "wires": []
     },
     {
-<<<<<<< HEAD
         "id": "debug_log_pdf_success",
         "type": "debug",
         "z": "tab_automazoom_ai",
@@ -362,8 +215,8 @@
         "targetType": "msg",
         "statusVal": "",
         "statusType": "auto",
-        "x": 1070,
-        "y": 160,
+        "x": 1210,
+        "y": 500,
         "wires": []
     },
     {
@@ -379,25 +232,24 @@
         "targetType": "msg",
         "statusVal": "",
         "statusType": "auto",
-        "x": 1060,
-        "y": 200,
-=======
-        "id": "98b4b6473cbc61c2",
-        "type": "influxdb out",
-        "z": "6389565af1344548",
-        "influxdb": "80dd8b00ba5af475",
-        "name": "InfluxDB TCC",
-        "measurement": "dados_ensaio_teste",
-        "precision": "",
-        "retentionPolicy": "",
-        "database": "database",
-        "precisionV18FluxV20": "ms",
-        "retentionPolicyV18Flux": "",
-        "org": "SENAI_TTAUT",
-        "bucket": "DADOS_AUTOMAZOOM",
-        "x": 760,
-        "y": 620,
->>>>>>> 0b6aec3b1fae97adb69033a7697f4af1618900af
+        "x": 1200,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "92b9d0caa6016008",
+        "type": "debug",
+        "z": "tab_automazoom_ai",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 740,
+        "y": 340,
         "wires": []
     }
 ]
