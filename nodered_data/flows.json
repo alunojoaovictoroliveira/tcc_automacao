@@ -95,29 +95,7 @@
         "y": 480,
         "wires": [
             [
-                "fn_formatar_influx",
-                "fn_gatilho_relatorio_ml"
-            ]
-        ]
-    },
-    {
-        "id": "fn_formatar_influx",
-        "type": "function",
-        "z": "tab_automazoom_ai",
-        "name": "Formatar Dados InfluxDB v2",
-        "func": "// ==============================================================================\n// FUNÇÃO: Formatar Dados InfluxDB v2 (Trava de Execução por Bit de Status)\n// ==============================================================================\nconst dados = msg.payload || {};\n\n// 1. Avalia se o bit de status de execução (DB3,X0.2) está ativo (TRUE / 1)\nconst executando = (dados.bit_executando === true || dados.bit_executando === 1);\n\n// ------------------------------------------------------------------------------\n// TRAVA DE SEGURANÇA: Se o sistema NÃO estiver executando, descarta a mensagem.\n// Retornar 'null' faz o Node-RED cancelar o fluxo e não gravar no InfluxDB.\n// ------------------------------------------------------------------------------\nif (!executando) {\n    return null;\n}\n\n// 2. Identifica o modo operacional da batelada (Padrão vs. Perturbação)\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\nconst tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\n\n// 3. Extrai e calcula as grandezas físicas lidas do CLP (DB3)\nconst nivelReal = Number(dados.Nivel) || 0;\nconst setpointNivel = Number(dados.SP) || 250.0;\nconst erroNivel = Math.abs(nivelReal - setpointNivel);\n\n// 4. Define a measurement e estrutura o payload para o InfluxDB v2\nmsg.measurement = \"dado\";\n\nmsg.payload = [\n    {\n        velocidade_real: Number(dados.VELOCIDADE_BOMBA) || 0,\n        pressao_pn2594: Number(dados.PN2594_PRESSAO) || 0,\n        nivel: nivelReal,\n        setpoint_nivel: setpointNivel,\n        erro_nivel: erroNivel,\n        temperatura: Number(dados.Temperatura) || 0,\n        tempo_estabilizacao: Number(dados.TEMPO_AMORTIZACAO) || 0\n    },\n    {\n        tipo_ensaio: tipoEnsaio,\n        equipamento: \"automazoom\"\n    }\n];\n\nreturn msg;",
-        "outputs": 1,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 580,
-        "y": 460,
-        "wires": [
-            [
-                "influx_out_node",
-                "92b9d0caa6016008"
+                "4a4d1ef914c964e9"
             ]
         ]
     },
@@ -140,33 +118,10 @@
         "wires": []
     },
     {
-        "id": "fn_gatilho_relatorio_ml",
-        "type": "function",
-        "z": "tab_automazoom_ai",
-        "name": "Avaliar Fim de Ensaio e Disparar IA",
-        "func": "const dados = msg.payload || {};\n\nconst fimEnsaio = (dados.fim_dados === true || dados.fim_dados === 1);\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\n\nconst lastFim = context.get(\"lastFim\") || false;\ncontext.set(\"lastFim\", fimEnsaio);\n\nif (fimEnsaio && !lastFim) {\n    if (!ePadrao) {\n        return [\n            { payload: \"python3 C:\\Users\\joao_oliveira56\\Documents\\tcc_projeto\\gerador_relatorio_influxdb-v7.py\" },\n            null\n        ];\n    } else {\n        return [\n            null,\n            { payload: \"[INFO] Batelada Padrao concluida e gravada no InfluxDB. Baseline atualizado com sucesso!\" }\n        ];\n    }\n}\n\nreturn null;",
-        "outputs": 2,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 600,
-        "y": 540,
-        "wires": [
-            [
-                "exec_python_ml"
-            ],
-            [
-                "debug_log_baseline"
-            ]
-        ]
-    },
-    {
         "id": "exec_python_ml",
         "type": "exec",
         "z": "tab_automazoom_ai",
-        "command": "cd /workspace && python3 gerador_relatorio_influxdb-v7.py",
+        "command": "cd /workspace && python3 gerador_relatorio_influxdb-v8.py",
         "addpay": false,
         "append": "",
         "useSpawn": "false",
@@ -237,19 +192,29 @@
         "wires": []
     },
     {
-        "id": "92b9d0caa6016008",
-        "type": "debug",
+        "id": "4a4d1ef914c964e9",
+        "type": "function",
         "z": "tab_automazoom_ai",
-        "name": "debug 2",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 740,
-        "y": 340,
-        "wires": []
+        "name": "função de comando",
+        "func": "// ==============================================================================\n// FUNÇÃO UNIFICADA: Gravação no InfluxDB v2 + Gatilho de Relatório ML\n// ==============================================================================\nconst dados = msg.payload || {};\n\n// 1. Leitura dos bits de controle do CLP (aceita Status ou bit_executando)\nconst executando = (\n    dados.Status === true || dados.Status === 1 ||\n    dados.bit_executando === true || dados.bit_executando === 1\n);\nconst fimEnsaio = (dados.fim_dados === true || dados.fim_dados === 1);\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\n\n// Inicializa as 3 saídas como nulas (só envia o que for acionado neste ciclo)\nlet outInflux = null;\nlet outExec = null;\nlet outInfo = null;\n\n// ------------------------------------------------------------------------------\n// BLOCO A: Gravação contínua no InfluxDB v2 enquanto o sistema estiver ativo\n// ------------------------------------------------------------------------------\nif (executando) {\n    const tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\n    const nivelReal = Number(dados.Nivel) || 0;\n    const setpointNivel = Number(dados.SP) || 250.0;\n    const erroNivel = Math.abs(nivelReal - setpointNivel);\n\n    outInflux = {\n        measurement: \"dado\",\n        payload: [\n            {\n                velocidade_real: Number(dados.VELOCIDADE_BOMBA) || 0,\n                pressao_pn2594: Number(dados.PN2594_PRESSAO) || 0,\n                nivel: nivelReal,\n                setpoint_nivel: setpointNivel,\n                erro_nivel: erroNivel,\n                temperatura: Number(dados.Temperatura) || 0,\n                tempo_estabilizacao: Number(dados.TEMPO_AMORTIZACAO) || 0\n            },\n            {\n                tipo_ensaio: tipoEnsaio,\n                equipamento: \"automazoom\"\n            }\n        ]\n    };\n}\n\n// ------------------------------------------------------------------------------\n// BLOCO B: Detecção de borda de subida em fim_dados (independente de executando)\n// ------------------------------------------------------------------------------\nconst lastFim = context.get(\"lastFim\") || false;\ncontext.set(\"lastFim\", fimEnsaio);\n\nif (fimEnsaio && !lastFim) {\n    if (!ePadrao) {\n        outExec = { payload: \"gerar_relatorio\" };\n    } else {\n        outInfo = {\n            payload: \"[INFO] Batelada Padrao concluida e gravada no InfluxDB. Baseline atualizado com sucesso!\"\n        };\n    }\n}\n\n// Se nenhuma condição foi satisfeita, cancela o fluxo\nif (!outInflux && !outExec && !outInfo) {\n    return null;\n}\n\nreturn [outInflux, outExec, outInfo];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 480,
+        "wires": [
+            [
+                "influx_out_node"
+            ],
+            [
+                "exec_python_ml"
+            ],
+            [
+                "debug_log_baseline"
+            ]
+        ]
     }
 ]

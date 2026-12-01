@@ -47,7 +47,7 @@ else:
 os.makedirs(SCRATCH_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
-INFLUX_URL = os.getenv("INFLUX_URL", "http://localhost:8086")
+INFLUX_URL = os.getenv("INFLUX_URL", "http://influxdb_clp:8086")
 INFLUX_ORG = os.getenv("INFLUX_ORG", "SENAI_TTAUT")
 INFLUX_BUCKET = os.getenv("INFLUX_BUCKET", "DADOS_AUTOMAZOOM")
 INFLUX_TOKEN = os.getenv("INFLUX_TOKEN", "TOKEN_TCC_SENAI_AUTOMACAO")
@@ -101,7 +101,7 @@ def isolar_ultima_batelada_continua(df, max_intervalo_segundos=5):
     return df_ultima_batelada
 
 
-def buscar_dados_influx(tipo_ensaio="padrao", horas_atras=24):
+def buscar_dados_influx(tipo_ensaio="padrao", horas_atras=240):
     """
     Consulta o InfluxDB v2 via Flux Query com timeout expandido para 15s.
     Se o InfluxDB estiver offline ou sem registros, aciona o gerador sintético.
