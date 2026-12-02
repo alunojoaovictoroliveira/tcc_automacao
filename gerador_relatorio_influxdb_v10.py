@@ -142,7 +142,7 @@ def buscar_dados_influx(tipo_ensaio="padrao", todas_bateladas=False):
         response = requests.post(url, headers=headers, data=query, timeout=15)
 
         if response.status_code == 200 and len(response.text.strip()) > 0:
-            df = pd.read_csv(io.StringIO(response.text), comment="#")
+            df = pd.read_csv(io.StringIO(response.text), comment="#", low_memory=False)
 
             if not df.empty and "_time" in df.columns:
                 # Remove linhas de cabeçalho repetidas emitidas pelo CSV anotado do InfluxDB
