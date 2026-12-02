@@ -90,9 +90,9 @@
         "mode": "all",
         "variable": "",
         "diff": false,
-        "name": "Leitura Ciclica CLP S7-1200",
-        "x": 270,
-        "y": 480,
+        "name": "TODAS_AS_VARIAVEIS",
+        "x": 440,
+        "y": 460,
         "wires": [
             [
                 "4a4d1ef914c964e9"
@@ -104,7 +104,7 @@
         "type": "influxdb out",
         "z": "tab_automazoom_ai",
         "influxdb": "influxdb_config_automazoom",
-        "name": "Salvar no InfluxDB v2",
+        "name": "InfluxDB TCC",
         "measurement": "",
         "precision": "s",
         "retentionPolicy": "",
@@ -113,107 +113,27 @@
         "retentionPolicyV18Flux": "",
         "org": "SENAI_TTAUT",
         "bucket": "DADOS_AUTOMAZOOM",
-        "x": 880,
+        "x": 1020,
         "y": 460,
-        "wires": []
-    },
-    {
-        "id": "exec_python_ml",
-        "type": "exec",
-        "z": "tab_automazoom_ai",
-        "command": "cd /workspace && python3 gerador_relatorio_influxdb-v8.py",
-        "addpay": false,
-        "append": "",
-        "useSpawn": "false",
-        "timer": "",
-        "winHide": false,
-        "name": "Gerar Relatorio PDF via Python ML",
-        "x": 920,
-        "y": 520,
-        "wires": [
-            [
-                "debug_log_pdf_success"
-            ],
-            [
-                "debug_log_pdf_error"
-            ],
-            []
-        ]
-    },
-    {
-        "id": "debug_log_baseline",
-        "type": "debug",
-        "z": "tab_automazoom_ai",
-        "name": "Log Baseline",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 850,
-        "y": 580,
-        "wires": []
-    },
-    {
-        "id": "debug_log_pdf_success",
-        "type": "debug",
-        "z": "tab_automazoom_ai",
-        "name": "Log Sucesso PDF",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1210,
-        "y": 500,
-        "wires": []
-    },
-    {
-        "id": "debug_log_pdf_error",
-        "type": "debug",
-        "z": "tab_automazoom_ai",
-        "name": "Log Erro Exec",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1200,
-        "y": 540,
         "wires": []
     },
     {
         "id": "4a4d1ef914c964e9",
         "type": "function",
         "z": "tab_automazoom_ai",
-        "name": "função de comando",
-        "func": "// ==============================================================================\n// FUNÇÃO UNIFICADA: Gravação no InfluxDB v2 + Gatilho de Relatório ML\n// ==============================================================================\nconst dados = msg.payload || {};\n\n// 1. Leitura dos bits de controle do CLP (aceita Status ou bit_executando)\nconst executando = (\n    dados.Status === true || dados.Status === 1 ||\n    dados.bit_executando === true || dados.bit_executando === 1\n);\nconst fimEnsaio = (dados.fim_dados === true || dados.fim_dados === 1);\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\n\n// Inicializa as 3 saídas como nulas (só envia o que for acionado neste ciclo)\nlet outInflux = null;\nlet outExec = null;\nlet outInfo = null;\n\n// ------------------------------------------------------------------------------\n// BLOCO A: Gravação contínua no InfluxDB v2 enquanto o sistema estiver ativo\n// ------------------------------------------------------------------------------\nif (executando) {\n    const tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\n    const nivelReal = Number(dados.Nivel) || 0;\n    const setpointNivel = Number(dados.SP) || 250.0;\n    const erroNivel = Math.abs(nivelReal - setpointNivel);\n\n    outInflux = {\n        measurement: \"dado\",\n        payload: [\n            {\n                velocidade_real: Number(dados.VELOCIDADE_BOMBA) || 0,\n                pressao_pn2594: Number(dados.PN2594_PRESSAO) || 0,\n                nivel: nivelReal,\n                setpoint_nivel: setpointNivel,\n                erro_nivel: erroNivel,\n                temperatura: Number(dados.Temperatura) || 0,\n                tempo_estabilizacao: Number(dados.TEMPO_AMORTIZACAO) || 0\n            },\n            {\n                tipo_ensaio: tipoEnsaio,\n                equipamento: \"automazoom\"\n            }\n        ]\n    };\n}\n\n// ------------------------------------------------------------------------------\n// BLOCO B: Detecção de borda de subida em fim_dados (independente de executando)\n// ------------------------------------------------------------------------------\nconst lastFim = context.get(\"lastFim\") || false;\ncontext.set(\"lastFim\", fimEnsaio);\n\nif (fimEnsaio && !lastFim) {\n    if (!ePadrao) {\n        outExec = { payload: \"gerar_relatorio\" };\n    } else {\n        outInfo = {\n            payload: \"[INFO] Batelada Padrao concluida e gravada no InfluxDB. Baseline atualizado com sucesso!\"\n        };\n    }\n}\n\n// Se nenhuma condição foi satisfeita, cancela o fluxo\nif (!outInflux && !outExec && !outInfo) {\n    return null;\n}\n\nreturn [outInflux, outExec, outInfo];",
-        "outputs": 3,
+        "name": "DATA_TO_JSON",
+        "func": "// ==============================================================================\n// FUNÇÃO UNIFICADA: Gravação no InfluxDB v2 + Gatilho de Relatório ML\n// ==============================================================================\nconst dados = msg.payload || {};\n\n// 1. Leitura dos bits de controle do CLP (aceita Status ou bit_executando)\nconst executando = (\n    dados.Status === true || dados.Status === 1 ||\n    dados.bit_executando === true || dados.bit_executando === 1\n);\nconst fimEnsaio = (dados.fim_dados === true || dados.fim_dados === 1);\nconst ePadrao = (dados.cmd_padrao === true || dados.cmd_padrao === 1);\n\n// Inicializa as 3 saídas como nulas (só envia o que for acionado neste ciclo)\nlet outInflux = null;\n\n\n// ------------------------------------------------------------------------------\n// BLOCO A: Gravação contínua no InfluxDB v2 enquanto o sistema estiver ativo\n// ------------------------------------------------------------------------------\nif (executando) {\n    const tipoEnsaio = ePadrao ? \"padrao\" : \"perturbacao\";\n    const nivelReal = Number(dados.Nivel) || 0;\n    const setpointNivel = Number(dados.SP) || 250.0;\n    const erroNivel = Math.abs(nivelReal - setpointNivel);\n\n    outInflux = {\n        measurement: \"dado\",\n        payload: [\n            {\n                velocidade_real: Number(dados.VELOCIDADE_BOMBA) || 0,\n                pressao_pn2594: Number(dados.PN2594_PRESSAO) || 0,\n                nivel: nivelReal,\n                setpoint_nivel: setpointNivel,\n                erro_nivel: erroNivel,\n                temperatura: Number(dados.Temperatura) || 0,\n                tempo_estabilizacao: Number(dados.TEMPO_AMORTIZACAO) || 0\n            },\n            {\n                tipo_ensaio: tipoEnsaio,\n                equipamento: \"automazoom\"\n            }\n        ]\n    };\n}\n\n// ------------------------------------------------------------------------------\n// BLOCO B: Detecção de borda de subida em fim_dados (independente de executando)\n// ------------------------------------------------------------------------------\nconst lastFim = context.get(\"lastFim\") || false;\ncontext.set(\"lastFim\", fimEnsaio);\n\n// Se nenhuma condição foi satisfeita, cancela o fluxo\nif (!outInflux) {\n    return null;\n}\n\nreturn [outInflux];",
+        "outputs": 1,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 550,
-        "y": 480,
+        "x": 730,
+        "y": 460,
         "wires": [
             [
                 "influx_out_node"
-            ],
-            [
-                "exec_python_ml"
-            ],
-            [
-                "debug_log_baseline"
             ]
         ]
     }
