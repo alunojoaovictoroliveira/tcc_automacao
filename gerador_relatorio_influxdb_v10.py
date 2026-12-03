@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""
-SISTEMA DE DIAGNÓSTICO VIA MACHINE LEARNING (ISOLATION FOREST) - VERSÃO 9
-===================================================================================
-Bancada de Ensaios Automazoom — TCC SENAI Automação Industrial
 
-Características da Versão 9 (Atualizada):
-- Motor analítico baseado em Machine Learning não supervisionado (Isolation Forest +
-  StandardScaler), avaliando 4 variáveis dinâmicas da malha fechada.
-- Consolidação histórica da tag 'padrao': busca todos os intervalos gravados no InfluxDB
-  e utiliza a média entre todas as bateladas padrão como baseline de referência.
-- Tratamento robusto do CSV anotado do InfluxDB v2 (cabeçalhos repetidos e timestamps mistos).
-"""
 
 import io
 import os
@@ -33,9 +22,9 @@ from reportlab.platypus import (
     BaseDocTemplate, PageTemplate, Frame, Paragraph, Spacer, Table, TableStyle, Flowable
 )
 
-# ==============================================================================
-# 1. CONFIGURAÇÕES DE CAMINHOS, INFLUXDB E VARIÁVEIS DO MODELO ML
-# ==============================================================================
+
+# CONFIGURAÇÕES DE CAMINHOS, INFLUXDB E VARIÁVEIS DO MODELO ML
+
 if os.path.exists("/workspace/out") and os.path.exists("/workspace/scratch"):
     SCRATCH_DIR = "/workspace/scratch"
     OUT_DIR = "/workspace/out"
@@ -45,7 +34,6 @@ else:
 
 os.makedirs(SCRATCH_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
-
 
 
 def obter_influx_url():
@@ -58,10 +46,14 @@ def obter_influx_url():
     except socket.gaierror:
         return "http://localhost:8086"
 
+
 INFLUX_URL = obter_influx_url()
 INFLUX_ORG = os.getenv("INFLUX_ORG", "SENAI_TTAUT")
 INFLUX_BUCKET = os.getenv("INFLUX_BUCKET", "DADOS_AUTOMAZOOM")
 INFLUX_TOKEN = os.getenv("INFLUX_TOKEN", "TOKEN_TCC_SENAI_AUTOMACAO")
+
+# Altura total do tanque de processo (0 a 400 mm -> 1% equivale a 4,0 mm)
+ALTURA_TANQUE_MM = 400.0
 
 # Vetor de características para o modelo Isolation Forest
 FEATURE_COLUMNS = ["velocidade_real", "pressao_pn2594", "nivel", "erro_nivel"]
@@ -69,7 +61,7 @@ FEATURE_COLUMNS = ["velocidade_real", "pressao_pn2594", "nivel", "erro_nivel"]
 # Compatibilidade universal para cálculo trapezoidal de integrais (NumPy 1.x e 2.x)
 trapz_fn = getattr(np, "trapezoid", getattr(np, "trapz", None))
 
-# Paleta de Cores Industrial
+# Paleta de Cores
 COLORS = {
     "primary": HexColor("#1A365D"),         # Azul Escuro Institucional
     "secondary": HexColor("#2B6CB0"),       # Azul Técnico
@@ -89,14 +81,9 @@ COLORS = {
 }
 
 
-# ==============================================================================
-# 2. SEPARAÇÃO DINÂMICA DE BATELADAS E CONSULTA AO INFLUXDB
-# ==============================================================================
+# SEPARAÇÃO DINÂMICA DE BATELADAS E CONSULTA AO INFLUXDB
+
 def separar_bateladas_continuas(df, max_intervalo_segundos=5, min_amostras=3):
-    """
-    Divide uma série temporal em uma lista de DataFrames, onde cada elemento
-    corresponde a uma batelada contínua separada por pausas > max_intervalo_segundos.
-    """
     if df.empty or "_time" not in df.columns:
         return []
 
@@ -118,11 +105,6 @@ def separar_bateladas_continuas(df, max_intervalo_segundos=5, min_amostras=3):
 
 
 def buscar_dados_influx(tipo_ensaio="padrao", todas_bateladas=False):
-    """
-    Consulta todo o histórico do InfluxDB v2 via Flux Query.
-    - Se todas_bateladas=True (ex.: 'padrao'), retorna a lista de todos os intervalos encontrados.
-    - Se todas_bateladas=False (ex.: 'perturbacao'), retorna apenas o último intervalo contínuo.
-    """
     query = f'''
     from(bucket: "{INFLUX_BUCKET}")
       |> range(start: 1970-01-01T00:00:00Z)
@@ -171,7 +153,7 @@ def buscar_dados_influx(tipo_ensaio="padrao", todas_bateladas=False):
                     if "setpoint_nivel" in df.columns and "nivel" in df.columns:
                         df["erro_nivel"] = np.abs(df["nivel"] - df["setpoint_nivel"])
                     elif "nivel" in df.columns:
-                        df["erro_nivel"] = np.abs(df["nivel"] - 250.0)
+                        df["erro_nivel"] = np.abs(df["nivel"] - 50.0)
                     else:
                         df["erro_nivel"] = 0.0
 
@@ -204,20 +186,20 @@ def gerar_dados_sinteticos(tipo_ensaio="padrao", pontos=615):
     """
     timestamps = pd.date_range(end=pd.Timestamp.now(tz="UTC"), periods=pontos, freq="1s")
     t = np.linspace(0, pontos, pontos)
-    setpoint = 250.0
+    setpoint = 50.0
 
     if tipo_ensaio == "padrao":
         rpm_base = 1850.0 + 15.0 * np.sin(t / 20.0) + np.random.normal(0, 5, pontos)
         pressao_base = 1.25 + 0.02 * np.sin(t / 15.0) + np.random.normal(0, 0.005, pontos)
-        nivel_base = setpoint * (1 - np.exp(-t / 4.0) * np.cos(t / 3.0)) + np.random.normal(0, 0.5, pontos)
-        nivel_base[t > 15] = setpoint + np.random.normal(0, 0.8, np.sum(t > 15))
+        nivel_base = setpoint * (1 - np.exp(-t / 4.0) * np.cos(t / 3.0)) + np.random.normal(0, 0.2, pontos)
+        nivel_base[t > 15] = setpoint + np.random.normal(0, 0.3, np.sum(t > 15))
         temp_base = 23.5 + 0.001 * t + np.random.normal(0, 0.05, pontos)
         ts_val = 14.0
     else:
         rpm_base = 2380.0 + 35.0 * np.sin(t / 10.0) + np.random.normal(0, 10, pontos)
         pressao_base = 0.98 + 0.03 * np.cos(t / 12.0) + np.random.normal(0, 0.008, pontos)
-        nivel_base = setpoint * (1 - np.exp(-t / 8.0) * np.cos(t / 2.0)) + np.random.normal(0, 1.2, pontos)
-        nivel_base[t > 30] = setpoint + np.random.normal(0, 1.1, np.sum(t > 30))
+        nivel_base = setpoint * (1 - np.exp(-t / 8.0) * np.cos(t / 2.0)) + np.random.normal(0, 0.5, pontos)
+        nivel_base[t > 30] = setpoint + np.random.normal(0, 0.4, np.sum(t > 30))
         temp_base = 24.2 + 0.002 * t + np.random.normal(0, 0.05, pontos)
         ts_val = 28.5
 
@@ -236,9 +218,8 @@ def gerar_dados_sinteticos(tipo_ensaio="padrao", pontos=615):
     return df
 
 
-# ==============================================================================
-# 3. MOTOR DE MACHINE LEARNING (ISOLATION FOREST)
-# ==============================================================================
+# MOTOR DE MACHINE LEARNING (ISOLATION FOREST)
+
 def treinar_e_avaliar_ml(df_padrao, df_atual):
     """
     Treina o modelo Isolation Forest sobre todos os dados padrão consolidados
@@ -283,9 +264,8 @@ def treinar_e_avaliar_ml(df_padrao, df_atual):
     }
 
 
-# ==============================================================================
-# 4. EXTRAÇÃO DE INDICADORES HIDRÁULICOS E DE CONTROLE
-# ==============================================================================
+# EXTRAÇÃO DE INDICADORES HIDRÁULICOS E DE CONTROLE
+
 def safe_pct_diff(val_atual, val_padrao):
     if val_padrao == 0 or np.isnan(val_padrao):
         return 0.0
@@ -293,9 +273,6 @@ def safe_pct_diff(val_atual, val_padrao):
 
 
 def calcular_indicadores_hidraulicos(df):
-    """
-    Extrai as características de uma única batelada contínua e suas métricas físicas/de controle.
-    """
     if df.empty or "_time" not in df.columns:
         return {}
 
@@ -314,13 +291,17 @@ def calcular_indicadores_hidraulicos(df):
     pressao_min = float(df["pressao_pn2594"].min())
     pressao_max = float(df["pressao_pn2594"].max())
 
-    setpoint = float(df["setpoint_nivel"].iloc[-1]) if "setpoint_nivel" in df.columns else 250.0
+    setpoint = float(df["setpoint_nivel"].iloc[-1]) if "setpoint_nivel" in df.columns else 50.0
     nivel_medio = float(df["nivel"].mean())
-    erro_abs = np.abs(df["nivel"] - setpoint)
-    erro_medio = float(erro_abs.mean())
-    iae = float(trapz_fn(erro_abs, x=t_seg))
+    erro_abs_pct = np.abs(df["nivel"] - setpoint)
+    erro_medio = float(erro_abs_pct.mean())
+    erro_abs_mm = erro_abs_pct * (ALTURA_TANQUE_MM / 100.0)
+    iae = float(trapz_fn(erro_abs_mm, x=t_seg))
 
     ts = float(df["tempo_estabilizacao"].max()) if "tempo_estabilizacao" in df.columns else 0.0
+    if ts > 1000.0:  # Converte milissegundos vindos do CLP (TIME) para segundos
+        ts = ts / 1000.0
+
     temp_media = float(df["temperatura"].mean()) if "temperatura" in df.columns else 0.0
 
     return {
@@ -346,10 +327,6 @@ def calcular_indicadores_hidraulicos(df):
 
 
 def calcular_indicadores_medios_bateladas(lista_bateladas):
-    """
-    Calcula os indicadores hidráulicos de cada intervalo padrão encontrado
-    e retorna a média de todos os indicadores como referência consolidada.
-    """
     indicadores_individuais = [
         calcular_indicadores_hidraulicos(df) for df in lista_bateladas if not df.empty
     ]
@@ -376,9 +353,8 @@ def classificar_metrica(desvio_pct, limiar_atencao=5.0, limiar_critico=15.0):
     return "OK"
 
 
-# ==============================================================================
-# 5. COMPONENTE VISUAL COMPACTO PARA STATUS OPERACIONAL
-# ==============================================================================
+# COMPONENTE VISUAL COMPACTO PARA STATUS OPERACIONAL
+
 class StatusBanner(Flowable):
     """Faixa horizontal compacta com o Status Operacional e a Taxa de Anomalia ML."""
     def __init__(self, status, severidade, pct_anomalia, width, colors):
@@ -432,14 +408,9 @@ class StatusBanner(Flowable):
         c.restoreState()
 
 
-# ==============================================================================
-# 6. GERAÇÃO DO RELATÓRIO PDF (FICHA TÉCNICA ENXUTA)
-# ==============================================================================
+# GERAÇÃO DO RELATÓRIO PDF (FICHA TÉCNICA ENXUTA)
+
 def gerar_relatorio_pdf(m_p, m_a, ml_res, output_filename=None):
-    """
-    Gera um relatório técnico enxuto em PDF (1 página), comparando a batelada
-    avaliada contra a média consolidada de todos os ensaios padrão.
-    """
     now_dt = datetime.now()
     timestamp_str = now_dt.strftime("%Y%m%d_%H%M%S")
     data_hora_fmt = now_dt.strftime("%d/%m/%Y %H:%M:%S")
@@ -627,7 +598,7 @@ def gerar_relatorio_pdf(m_p, m_a, ml_res, output_filename=None):
         ("Esforço Acumulado (Integral RPM)", "RPM·s", f"{m_p['esforco_acumulado']:.0f}", f"{m_a['esforco_acumulado']:.0f}", d["esforco_acumulado"], 5.0, 15.0),
         ("Pressão Média de Recalque (PN2594)", "bar", f"{m_p['pressao_media']:.2f}", f"{m_a['pressao_media']:.2f}", d["pressao_media"], 5.0, 15.0),
         ("Faixa de Pressão (Mín – Máx)", "bar", f"{m_p['pressao_min']:.2f} – {m_p['pressao_max']:.2f}", f"{m_a['pressao_min']:.2f} – {m_a['pressao_max']:.2f}", d["pressao_media"], 5.0, 15.0),
-        ("Nível Médio no Tanque", "mm", f"{m_p['nivel_medio']:.1f}", f"{m_a['nivel_medio']:.1f}", d["nivel_medio"], 2.0, 5.0),
+        ("Nível Médio no Tanque", "%", f"{m_p['nivel_medio']:.1f}", f"{m_a['nivel_medio']:.1f}", d["nivel_medio"], 2.0, 5.0),
         ("Tempo de Estabilização (ts)", "s", f"{m_p['ts']:.1f}", f"{m_a['ts']:.1f}", d["ts"], 10.0, 25.0),
         ("Erro Absoluto Acumulado (IAE)", "mm·s", f"{m_p['iae']:.1f}", f"{m_a['iae']:.1f}", d["iae"], 10.0, 25.0),
         ("Temperatura Média do Fluido", "°C", f"{m_p['temp_media']:.1f}", f"{m_a['temp_media']:.1f}", d["temp_media"], 10.0, 20.0),
@@ -716,13 +687,13 @@ def gerar_relatorio_pdf(m_p, m_a, ml_res, output_filename=None):
         ],
         [
             Paragraph("nivel", style_td_bold),
-            Paragraph("Sensor LT3023 (mm)", style_td_center),
+            Paragraph("Sensor LT3023 (%)", style_td_center),
             Paragraph(f"{d['nivel_medio']:+.1f}%", style_td_right),
             Paragraph("Variável controlada do tanque de processo", style_td),
         ],
         [
             Paragraph("erro_nivel", style_td_bold),
-            Paragraph("|Nível - Setpoint| (mm)", style_td_center),
+            Paragraph("|Nível - Setpoint| (%)", style_td_center),
             Paragraph(f"{d['erro_medio']:+.1f}%", style_td_right),
             Paragraph("Desvio instantâneo de rastreamento do PID", style_td),
         ],
@@ -753,9 +724,8 @@ def gerar_relatorio_pdf(m_p, m_a, ml_res, output_filename=None):
     return out_pdf_path
 
 
-# ==============================================================================
-# 7. PONTO DE ENTRADA (CLI)
-# ==============================================================================
+# PONTO DE ENTRADA (CLI)
+
 def main():
     parser = argparse.ArgumentParser(description="Gerador de Relatório Diagnóstico via Machine Learning (Automazoom)")
     parser.add_argument("--padrao", type=str, default="padrao", help="Tag da batelada padrão de treinamento")
@@ -764,7 +734,7 @@ def main():
     args = parser.parse_args()
 
     print("=================================================================")
-    print("  SISTEMA DE DIAGNÓSTICO VIA MACHINE LEARNING (PDF v9)")
+    print("  SISTEMA DE DIAGNÓSTICO VIA MACHINE LEARNING (PDF v10)")
     print("=================================================================")
 
     print(f"[1/4] Coletando todos os intervalos da Batelada Padrão (tag='{args.padrao}')...")
